@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bangladesh Weather App</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="app-title">🇧🇩 Bangladesh Weather</h1>
+            <p class="subtitle">Real-time weather across Bangladesh</p>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="Enter Bangladesh city (e.g., Dhaka, Chittagong)..." id="searchInput">
+                <button class="search-btn" id="searchBtn">🔍</button>
+            </div>
+            <div class="quick-cities">
+                <button class="quick-city-btn" onclick="searchCity('Dhaka')">Dhaka</button>
+                <button class="quick-city-btn" onclick="searchCity('Chittagong')">Chittagong</button>
+                <button class="quick-city-btn" onclick="searchCity('Sylhet')">Sylhet</button>
+                <button class="quick-city-btn" onclick="searchCity('Khulna')">Khulna</button>
+                <button class="quick-city-btn" onclick="searchCity('Rajshahi')">Rajshahi</button>
+                <button class="quick-city-btn" onclick="searchCity('Barisal')">Barisal</button>
+            </div>
+        </div>
+
+        <div id="loadingDiv" class="loading hidden">
+            <div class="loading-spinner">🌤️</div>
+            <p>Loading weather data...</p>
+        </div>
+
+        <div id="errorDiv" class="error hidden">
+            <p>⚠️ City not found in Bangladesh. Please try again with a valid Bangladesh city name.</p>
+        </div>
+
+        <div id="weatherContent" class="hidden">
+            <div class="weather-main">
+                <div class="current-weather">
+                    <div class="weather-icon" id="currentIcon">☀️</div>
+                    <div class="temperature" id="currentTemp">--°C</div>
+                    <div class="description" id="currentDesc">--</div>
+                    <div class="location" id="currentLocation">--</div>
+                    <div class="update-time" id="updateTime">--</div>
+                </div>
+
+                <div class="weather-details">
+                    <div class="details-title">Weather Details</div>
+                    <div class="detail-item">
+                        <span class="detail-label">🌡️ Feels like</span>
+                        <span class="detail-value" id="feelsLike">--°C</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">💧 Humidity</span>
+                        <span class="detail-value" id="humidity">--%</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">💨 Wind Speed</span>
+                        <span class="detail-value" id="windSpeed">-- km/h</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">📊 Pressure</span>
+                        <span class="detail-value" id="pressure">-- hPa</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">👁️ Visibility</span>
+                        <span class="detail-value" id="visibility">-- km</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">🌅 Sunrise</span>
+                        <span class="detail-value" id="sunrise">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">🌇 Sunset</span>
+                        <span class="detail-value" id="sunset">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="forecast">
+                <div class="forecast-title">5-Day Forecast</div>
+                <div class="forecast-container" id="forecastContainer">
+                    <!-- Forecast items will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
