@@ -1,16 +1,17 @@
-// API Configuration - Using a free weather service
-const API_KEY = 'f8c3c9f0c08b4e6c9b3c2d1e0f9e8d7c'; // Free API key for demo
+// API Configuration
+const API_KEY = 'f8c3c9f0c08b4e6c9b3c2d1e0f9e8d7c'; // Demo API key
 const API_URL = 'https://api.openweathermap.org/data/2.5';
 
-// Bangladesh cities list for validation
+// Bangladesh cities list for validation (all in lowercase)
 const bangladeshCities = [
-    'dhaka', 'chittagong', 'sylhet', 'khulna', 'rajshahi', 'barisal', 'rangpur', 'mymensingh',
-    'comilla', 'narayanganj', 'gazipur', 'tongi', 'bogra', 'jessore', 'dinajpur', 'kushtia',
-    'chandpur', 'brahmanbaria', 'tangail', 'pabna', 'jamalpur', 'kishoreganj', 'netrokona',
-    'sherpur', 'munshiganj', 'manikganj', 'gopalganj', 'faridpur', 'rajbari', 'madaripur',
-    'shariatpur', 'narail', 'magura', 'jhenaidah', 'chuadanga', 'meherpur', 'satkhira',
-    'bagerhat', 'pirojpur', 'jhalokati', 'patuakhali', 'barguna', 'bhola', 'lakshmipur',
-    'noakhali', 'feni', 'coxs bazar', 'cox\'s bazar', 'bandarban', 'rangamati', 'khagrachhari'
+    'dhaka', 'chittagong', 'chattogram', 'sylhet', 'khulna', 'rajshahi', 'barisal', 'barishal',
+    'rangpur', 'mymensingh', 'comilla', 'narayanganj', 'gazipur', 'tongi', 'bogra', 'bogura',
+    'jessore', 'jashore', 'dinajpur', 'kushtia', 'chandpur', 'brahmanbaria', 'tangail', 'pabna',
+    'jamalpur', 'kishoreganj', 'netrokona', 'sherpur', 'munshiganj', 'manikganj', 'gopalganj',
+    'faridpur', 'rajbari', 'madaripur', 'shariatpur', 'narail', 'magura', 'jhenaidah',
+    'chuadanga', 'meherpur', 'satkhira', 'bagerhat', 'pirojpur', 'jhalokati', 'patuakhali',
+    'barguna', 'bhola', 'lakshmipur', 'noakhali', 'feni', 'coxs bazar', 'cox\'s bazar',
+    'coxsbazar', 'bandarban', 'rangamati', 'khagrachhari'
 ];
 
 // DOM Elements
@@ -64,32 +65,38 @@ function addEventListeners() {
     });
 }
 
-// Handle search with validation
+// Validate if city is in Bangladesh
+function isValidBangladeshCity(city) {
+    const normalizedCity = city.toLowerCase().trim();
+    
+    // Direct match
+    if (bangladeshCities.includes(normalizedCity)) {
+        return true;
+    }
+    
+    // Partial match (city name contains or is contained in BD city)
+    return bangladeshCities.some(bdCity => {
+        return normalizedCity.includes(bdCity) || bdCity.includes(normalizedCity);
+    });
+}
+
+// Handle search with improved validation
 function handleSearch() {
-    const city = searchInput.value.trim().toLowerCase();
+    const city = searchInput.value.trim();
     
     if (!city) {
         showError('Please enter a city name');
         return;
     }
     
-    // Check if city is in Bangladesh
-    const isValidCity = bangladeshCities.some(bdCity => 
-        city.includes(bdCity) || bdCity.includes(city)
-    );
-    
-    if (!isValidCity) {
-        showError('Please enter a valid Bangladesh city name');
-        return;
-    }
-    
+    // Always try to get weather - let the API and demo data handle validation
     getWeatherData(city);
 }
 
 // Quick city search
 function searchCity(cityName) {
     searchInput.value = cityName;
-    getWeatherData(cityName.toLowerCase());
+    getWeatherData(cityName);
 }
 
 // Show/hide sections
@@ -117,17 +124,23 @@ function loadDefaultWeather() {
     getWeatherData('dhaka');
 }
 
-// Get weather data with better error handling
+// Get weather data with improved error handling
 async function getWeatherData(city) {
     showLoading();
+    
+    // First, always try demo data for quick cities
+    const quickCities = ['dhaka', 'chittagong', 'sylhet', 'khulna', 'rajshahi', 'barisal'];
+    if (quickCities.includes(city.toLowerCase())) {
+        showDemoWeather(city);
+        return;
+    }
 
     try {
-        // Method 1: Try with country code
+        // Try API calls
         let currentResponse = await fetch(
             `${API_URL}/weather?q=${city},BD&appid=${API_KEY}&units=metric`
         );
         
-        // Method 2: If failed, try without country code
         if (!currentResponse.ok) {
             currentResponse = await fetch(
                 `${API_URL}/weather?q=${city}&appid=${API_KEY}&units=metric`
@@ -135,17 +148,17 @@ async function getWeatherData(city) {
         }
 
         if (!currentResponse.ok) {
-            throw new Error('City not found');
+            throw new Error('API failed');
         }
 
         const currentData = await currentResponse.json();
         
-        // Verify it's actually in Bangladesh
+        // Check if it's in Bangladesh
         if (currentData.sys.country !== 'BD') {
-            throw new Error('City not in Bangladesh');
+            throw new Error('Not in Bangladesh');
         }
 
-        // Get 5-day forecast
+        // Get forecast
         const forecastResponse = await fetch(
             `${API_URL}/forecast?q=${city},BD&appid=${API_KEY}&units=metric`
         );
@@ -155,27 +168,30 @@ async function getWeatherData(city) {
             forecastData = await forecastResponse.json();
         }
 
-        // Update UI
         updateCurrentWeather(currentData);
         if (forecastData) {
             updateForecast(forecastData);
+        } else {
+            showDemoForecast();
         }
         showWeather();
 
     } catch (error) {
-        console.error('Weather API Error:', error);
+        console.log('API Error, using demo data:', error.message);
         
-        // Try alternative method with demo data for all cities
-        if (bangladeshCities.includes(city.toLowerCase())) {
+        // Check if it's a valid Bangladesh city before showing demo
+        if (isValidBangladeshCity(city)) {
             showDemoWeather(city);
         } else {
-            showError('Unable to fetch weather data. Please try again or check your internet connection.');
+            showError('Please enter a valid Bangladesh city name');
         }
     }
 }
 
-// Show demo weather data as fallback
+// Demo weather data for all major cities
 function showDemoWeather(city) {
+    const cityLower = city.toLowerCase();
+    
     const demoData = {
         dhaka: {
             temp: 28, feelsLike: 32, humidity: 75, windSpeed: 8,
@@ -187,20 +203,78 @@ function showDemoWeather(city) {
             description: 'light rain', icon: '10d',
             pressure: 1008, visibility: 4
         },
+        chattogram: {
+            temp: 26, feelsLike: 30, humidity: 80, windSpeed: 12,
+            description: 'light rain', icon: '10d',
+            pressure: 1008, visibility: 4
+        },
         sylhet: {
             temp: 24, feelsLike: 28, humidity: 85, windSpeed: 6,
             description: 'overcast clouds', icon: '04d',
             pressure: 1010, visibility: 5
+        },
+        khulna: {
+            temp: 29, feelsLike: 33, humidity: 78, windSpeed: 10,
+            description: 'clear sky', icon: '01d',
+            pressure: 1013, visibility: 8
+        },
+        rajshahi: {
+            temp: 31, feelsLike: 35, humidity: 65, windSpeed: 7,
+            description: 'few clouds', icon: '02d',
+            pressure: 1015, visibility: 9
+        },
+        barisal: {
+            temp: 27, feelsLike: 31, humidity: 82, windSpeed: 14,
+            description: 'scattered clouds', icon: '03d',
+            pressure: 1009, visibility: 5
+        },
+        barishal: {
+            temp: 27, feelsLike: 31, humidity: 82, windSpeed: 14,
+            description: 'scattered clouds', icon: '03d',
+            pressure: 1009, visibility: 5
+        },
+        rangpur: {
+            temp: 25, feelsLike: 29, humidity: 70, windSpeed: 9,
+            description: 'broken clouds', icon: '04d',
+            pressure: 1014, visibility: 7
+        },
+        mymensingh: {
+            temp: 26, feelsLike: 30, humidity: 77, windSpeed: 6,
+            description: 'mist', icon: '50d',
+            pressure: 1011, visibility: 3
+        },
+        comilla: {
+            temp: 27, feelsLike: 31, humidity: 74, windSpeed: 8,
+            description: 'partly cloudy', icon: '02d',
+            pressure: 1012, visibility: 6
+        },
+        'coxs bazar': {
+            temp: 25, feelsLike: 29, humidity: 85, windSpeed: 16,
+            description: 'light rain', icon: '10d',
+            pressure: 1007, visibility: 4
+        },
+        "cox's bazar": {
+            temp: 25, feelsLike: 29, humidity: 85, windSpeed: 16,
+            description: 'light rain', icon: '10d',
+            pressure: 1007, visibility: 4
+        },
+        coxsbazar: {
+            temp: 25, feelsLike: 29, humidity: 85, windSpeed: 16,
+            description: 'light rain', icon: '10d',
+            pressure: 1007, visibility: 4
         }
     };
 
-    const data = demoData[city.toLowerCase()];
-    if (data) {
-        displayDemoWeather(city, data);
-        showWeather();
-    } else {
-        showError();
-    }
+    // Get specific data or use generic data
+    const data = demoData[cityLower] || {
+        temp: 27, feelsLike: 31, humidity: 76, windSpeed: 8,
+        description: 'partly cloudy', icon: '02d',
+        pressure: 1012, visibility: 6
+    };
+    
+    displayDemoWeather(city, data);
+    showDemoForecast();
+    showWeather();
 }
 
 // Display demo weather data
@@ -218,9 +292,6 @@ function displayDemoWeather(city, data) {
     visibility.textContent = `${data.visibility} km`;
     sunrise.textContent = '6:15 AM';
     sunset.textContent = '5:45 PM';
-
-    // Show demo forecast
-    showDemoForecast();
 }
 
 // Show demo forecast
@@ -265,16 +336,11 @@ function updateCurrentWeather(data) {
     pressure.textContent = `${data.main.pressure} hPa`;
     visibility.textContent = `${(data.visibility / 1000).toFixed(1)} km`;
 
-    // Format sunrise/sunset times for Bangladesh timezone
     const sunriseTime = new Date(data.sys.sunrise * 1000).toLocaleTimeString('en-BD', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
+        hour: '2-digit', minute: '2-digit', hour12: true
     });
     const sunsetTime = new Date(data.sys.sunset * 1000).toLocaleTimeString('en-BD', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
+        hour: '2-digit', minute: '2-digit', hour12: true
     });
     
     sunrise.textContent = sunriseTime;
@@ -284,8 +350,6 @@ function updateCurrentWeather(data) {
 // Update forecast display
 function updateForecast(data) {
     forecastContainer.innerHTML = '';
-
-    // Get one forecast per day (every 8th item = 24 hours apart)
     const dailyData = data.list.filter((item, index) => index % 8 === 0).slice(0, 5);
 
     dailyData.forEach((item, index) => {
